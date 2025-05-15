@@ -11,13 +11,6 @@ const loginSchema = z.object({
 });
 
 export default function registerAuthRoutes(app: Express) {
-  // Authentication middleware
-  const isAuthenticated = (req: Request, res: Response, next: any) => {
-    if (req.isAuthenticated()) {
-      return next();
-    }
-    res.status(401).json({ message: "Not authenticated" });
-  };
 
   // ====================
   // Auth Routes
@@ -99,32 +92,5 @@ export default function registerAuthRoutes(app: Express) {
     }
   });
 
-  // Profile route
-  app.get("/api/users/profile", isAuthenticated, async (req, res) => {
-    try {
-      const user = req.user as any;
-      res.json({ ...user, password: undefined });
-    } catch (error) {
-      res.status(500).json({ message: "Server error" });
-    }
-  });
-  
-  app.put("/api/users/profile", isAuthenticated, async (req, res) => {
-    try {
-      const user = req.user as any;
-      const updates = req.body;
-      
-      // Ensure user cannot change their role
-      delete updates.role;
-      
-      const updatedUser = await storage.updateUser(user.id, updates);
-      if (!updatedUser) {
-        return res.status(404).json({ message: "User not found" });
-      }
-      
-      res.json({ ...updatedUser, password: undefined });
-    } catch (error) {
-      res.status(500).json({ message: "Server error" });
-    }
-  });
+  // Profile routes are defined in the main routes file
 }
