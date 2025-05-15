@@ -16,6 +16,46 @@ export default function registerAuthRoutes(app: Express) {
   // Auth Routes
   // ====================
   
+  // Debug route to help with authentication issues
+  app.get("/api/auth/login-debug", async (req, res) => {
+    console.log("Starting debug login process");
+    
+    try {
+      // Fetch a test user from the database and log them in directly
+      const user = await storage.getUserByUsername("testuser");
+      
+      if (!user) {
+        console.log("Debug login failed: Test user not found");
+        return res.status(404).json({ message: "Test user not found" });
+      }
+      
+      console.log("Debug login found user:", JSON.stringify({ 
+        id: user.id, 
+        username: user.username
+      }));
+      
+      return req.login(user, (err) => {
+        if (err) {
+          console.log("Debug login failed: Error during login", err);
+          return res.status(500).json({ message: "Error logging in debug user", error: err.message });
+        }
+        
+        console.log("Debug login successful. Session ID:", req.sessionID);
+        
+        return res.json({ 
+          message: "Debug login successful", 
+          user: { ...user, password: undefined },
+          sessionID: req.sessionID,
+          authenticated: req.isAuthenticated(),
+          session: req.session
+        });
+      });
+    } catch (err) {
+      console.log("Debug login caught error:", err);
+      res.status(500).json({ message: "Error in debug login process", error: err.message });
+    }
+  });
+  
   app.post("/api/auth/login", (req, res, next) => {
     try {
       const credentials = loginSchema.parse(req.body);

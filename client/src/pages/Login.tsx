@@ -1,4 +1,5 @@
 import LoginForm from "@/components/auth/LoginForm";
+import DebugLogin from "@/components/auth/DebugLogin";
 import { useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useLocation } from "wouter";
@@ -76,6 +77,7 @@ export default function Login() {
             </div>
           </div>
           <LoginForm />
+          <DebugLogin />
         </div>
       </div>
     </div>
