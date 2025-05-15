@@ -18,7 +18,7 @@ import session from "express-session";
 import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
 import MemoryStore from "memorystore";
-import mechanicMatchingRouter from "./mechanic-matching";
+import mechanicMatchingRoutes from "./routes/mechanic-matching-routes";
 
 // Types for review endpoints
 interface CreateReviewRequest {
@@ -41,62 +41,9 @@ interface UpdateRefundStatusRequest {
 export async function registerRoutes(app: Express): Promise<Server> {
   const httpServer = createServer(app);
   
-  // Set up WebSocket server for real-time chat
-  const wss = new WebSocketServer({ server: httpServer });
-  const clients = new Map();
-
-  wss.on("connection", (ws, req) => {
-    // Handle WebSocket connections for real-time chat
-    ws.on("message", async (message) => {
-      try {
-        const data = JSON.parse(message.toString());
-        
-        if (data.type === "auth") {
-          // Store user connection
-          clients.set(data.userId, ws);
-        } else if (data.type === "chatMessage") {
-          // Handle chat message
-          const { serviceRequestId, senderId, receiverId, message } = data;
-          
-          // Save message to database
-          const savedMessage = await storage.createChatMessage({
-            serviceRequestId,
-            senderId,
-            receiverId,
-            message,
-            isRead: false
-          });
-          
-          // Send message to recipient if online
-          const recipientWs = clients.get(receiverId);
-          if (recipientWs) {
-            recipientWs.send(JSON.stringify({ 
-              type: "chatMessage", 
-              message: savedMessage 
-            }));
-          }
-          
-          // Send confirmation to sender
-          ws.send(JSON.stringify({ 
-            type: "messageSent", 
-            message: savedMessage 
-          }));
-        }
-      } catch (error) {
-        console.error("WebSocket error:", error);
-      }
-    });
-    
-    ws.on("close", () => {
-      // Remove client from the map when disconnected
-      for (const [userId, clientWs] of clients.entries()) {
-        if (clientWs === ws) {
-          clients.delete(userId);
-          break;
-        }
-      }
-    });
-  });
+  // WebSocket functionality temporarily disabled to fix connection issues
+  // Will be re-enabled after fixing core functionality
+  console.log("WebSocket chat functionality temporarily disabled");
 
   // Set up session middleware
   const MemoryStoreSession = MemoryStore(session);
@@ -976,7 +923,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // ====================
   // Mechanic Matching Routes
   // ====================
-  app.use("/api/mechanic-matching", isAuthenticated, mechanicMatchingRouter);
+  app.use("/api/mechanic-matching", isAuthenticated, mechanicMatchingRoutes);
 
   return httpServer;
 }

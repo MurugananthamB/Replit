@@ -1,4 +1,5 @@
 import { Router } from "express";
+import type { Request, Response } from "express";
 import { Mechanic, ServiceRequest, Vehicle } from "@shared/schema";
 import { storage } from "./storage";
 
