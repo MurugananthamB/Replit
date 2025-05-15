@@ -19,6 +19,24 @@ import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
 import MemoryStore from "memorystore";
 
+// Types for review endpoints
+interface CreateReviewRequest {
+  serviceRequestId: number;
+  mechanicId: number;
+  rating: number;
+  comment: string;
+  isRefundRequested: boolean;
+  refundReason?: string;
+  refundAmount?: number;
+  refundStatus: string;
+}
+
+interface UpdateRefundStatusRequest {
+  reviewId: number;
+  refundStatus: string;
+  refundProcessedAt?: string;
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   const httpServer = createServer(app);
   

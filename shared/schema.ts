@@ -147,6 +147,11 @@ export const reviews = pgTable("reviews", {
   mechanicId: integer("mechanic_id").notNull().references(() => mechanics.id),
   rating: integer("rating").notNull(),
   comment: text("comment"),
+  isRefundRequested: boolean("is_refund_requested").default(false),
+  refundReason: text("refund_reason"),
+  refundStatus: text("refund_status").default("none"), // none, requested, approved, rejected
+  refundAmount: doublePrecision("refund_amount"),
+  refundProcessedAt: timestamp("refund_processed_at"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -156,6 +161,10 @@ export const insertReviewSchema = createInsertSchema(reviews).pick({
   mechanicId: true,
   rating: true,
   comment: true,
+  isRefundRequested: true,
+  refundReason: true,
+  refundStatus: true,
+  refundAmount: true,
 });
 
 // Payments
