@@ -10,7 +10,8 @@ import {
   insertReviewSchema,
   insertChatMessageSchema,
   insertAiChatSessionSchema,
-  insertAiChatMessageSchema
+  insertAiChatMessageSchema,
+  insertMechanicSchema
 } from "@shared/schema";
 import { WebSocketServer } from "ws";
 import { handleAiChatMessage } from "./openai";
@@ -19,6 +20,8 @@ import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
 import MemoryStore from "memorystore";
 import mechanicMatchingRoutes from "./routes/mechanic-matching-routes";
+import authRoutes from "./routes/auth-routes";
+import vehicleRoutes from "./routes/vehicle-routes";
 
 // Types for review endpoints
 interface CreateReviewRequest {
@@ -100,218 +103,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (req.isAuthenticated()) {
       return next();
     }
-    res.status(401).json({ message: "Unauthorized" });
-  };
-
-  // ====================
-  // Auth Routes
-  // ====================
-  
-  app.post("/api/auth/login", (req, res, next) => {
-    passport.authenticate("local", (err, user, info) => {
-      if (err) {
-        return next(err);
-      }
-      if (!user) {
-        return res.status(401).json({ message: info.message });
-      }
-      req.logIn(user, (err) => {
-        if (err) {
-          return next(err);
-        }
-        return res.json({ user: { ...user, password: undefined } });
-      });
-    })(req, res, next);
-  });
-  
-  app.post("/api/auth/logout", (req, res) => {
-    req.logout((err) => {
-      if (err) {
-        return res.status(500).json({ message: "Error logging out" });
-      }
-      res.json({ message: "Logged out successfully" });
-    });
-  });
-  
-  app.get("/api/auth/user", (req, res) => {
-    if (req.isAuthenticated()) {
-      const user = req.user as any;
-      return res.json({ user: { ...user, password: undefined } });
-    }
     res.status(401).json({ message: "Not authenticated" });
-  });
-
-  app.post("/api/auth/register", async (req, res) => {
-    try {
-      const userData = insertUserSchema.parse(req.body);
-      
-      // Check if user already exists
-      const existingUser = await storage.getUserByUsername(userData.username);
-      if (existingUser) {
-        return res.status(400).json({ message: "Username already exists" });
-      }
-      
-      const existingEmail = await storage.getUserByEmail(userData.email);
-      if (existingEmail) {
-        return res.status(400).json({ message: "Email already exists" });
-      }
-      
-      // Create new user
-      const user = await storage.createUser(userData);
-      
-      // Log in the user
-      req.login(user, (err) => {
-        if (err) {
-          return res.status(500).json({ message: "Error logging in after registration" });
-        }
-        return res.status(201).json({ user: { ...user, password: undefined } });
-      });
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: "Invalid input", errors: error.format() });
-      }
-      res.status(500).json({ message: "Server error" });
-    }
-  });
-
-  // ====================
-  // User Routes
-  // ====================
+  };
   
-  app.get("/api/users/profile", isAuthenticated, async (req, res) => {
-    try {
-      const user = req.user as any;
-      res.json({ ...user, password: undefined });
-    } catch (error) {
-      res.status(500).json({ message: "Server error" });
-    }
-  });
+  // Register route modules
+  authRoutes(app);
+  vehicleRoutes(app, isAuthenticated);
   
-  app.put("/api/users/profile", isAuthenticated, async (req, res) => {
-    try {
-      const user = req.user as any;
-      const updates = req.body;
-      
-      // Ensure user cannot change their role
-      delete updates.role;
-      
-      const updatedUser = await storage.updateUser(user.id, updates);
-      if (!updatedUser) {
-        return res.status(404).json({ message: "User not found" });
-      }
-      
-      res.json({ ...updatedUser, password: undefined });
-    } catch (error) {
-      res.status(500).json({ message: "Server error" });
-    }
-  });
-
-  // ====================
-  // Vehicle Routes
-  // ====================
-  
-  app.get("/api/vehicles", isAuthenticated, async (req, res) => {
-    try {
-      const user = req.user as any;
-      const vehicles = await storage.getVehiclesByUserId(user.id);
-      res.json(vehicles);
-    } catch (error) {
-      res.status(500).json({ message: "Server error" });
-    }
-  });
-  
-  app.get("/api/vehicles/:id", isAuthenticated, async (req, res) => {
-    try {
-      const vehicleId = parseInt(req.params.id);
-      const vehicle = await storage.getVehicle(vehicleId);
-      
-      if (!vehicle) {
-        return res.status(404).json({ message: "Vehicle not found" });
-      }
-      
-      const user = req.user as any;
-      if (vehicle.userId !== user.id) {
-        return res.status(403).json({ message: "Access denied" });
-      }
-      
-      res.json(vehicle);
-    } catch (error) {
-      res.status(500).json({ message: "Server error" });
-    }
-  });
-  
-  app.post("/api/vehicles", isAuthenticated, async (req, res) => {
-    try {
-      const user = req.user as any;
-      const vehicleData = insertVehicleSchema.parse({
-        ...req.body,
-        userId: user.id
-      });
-      
-      // Check if registration number already exists
-      const existingVehicle = await storage.getVehicleByRegistration(vehicleData.registrationNumber);
-      if (existingVehicle) {
-        return res.status(400).json({ message: "Vehicle with this registration number already exists" });
-      }
-      
-      const vehicle = await storage.createVehicle(vehicleData);
-      res.status(201).json(vehicle);
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: "Invalid input", errors: error.format() });
-      }
-      res.status(500).json({ message: "Server error" });
-    }
-  });
-  
-  app.put("/api/vehicles/:id", isAuthenticated, async (req, res) => {
-    try {
-      const vehicleId = parseInt(req.params.id);
-      const vehicle = await storage.getVehicle(vehicleId);
-      
-      if (!vehicle) {
-        return res.status(404).json({ message: "Vehicle not found" });
-      }
-      
-      const user = req.user as any;
-      if (vehicle.userId !== user.id) {
-        return res.status(403).json({ message: "Access denied" });
-      }
-      
-      const updates = req.body;
-      // Prevent changing userId
-      delete updates.userId;
-      
-      const updatedVehicle = await storage.updateVehicle(vehicleId, updates);
-      res.json(updatedVehicle);
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: "Invalid input", errors: error.format() });
-      }
-      res.status(500).json({ message: "Server error" });
-    }
-  });
-  
-  app.delete("/api/vehicles/:id", isAuthenticated, async (req, res) => {
-    try {
-      const vehicleId = parseInt(req.params.id);
-      const vehicle = await storage.getVehicle(vehicleId);
-      
-      if (!vehicle) {
-        return res.status(404).json({ message: "Vehicle not found" });
-      }
-      
-      const user = req.user as any;
-      if (vehicle.userId !== user.id) {
-        return res.status(403).json({ message: "Access denied" });
-      }
-      
-      await storage.deleteVehicle(vehicleId);
-      res.json({ message: "Vehicle deleted successfully" });
-    } catch (error) {
-      res.status(500).json({ message: "Server error" });
-    }
-  });
+  // Register mechanic matching routes
+  mechanicMatchingRoutes(app, isAuthenticated);
 
   // ====================
   // Service Request Routes
@@ -923,7 +723,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // ====================
   // Mechanic Matching Routes
   // ====================
-  app.use("/api/mechanic-matching", isAuthenticated, mechanicMatchingRoutes);
+  // No need for app.use - routes are registered via mechanicMatchingRoutes(app, isAuthenticated)
 
   return httpServer;
 }
