@@ -16,7 +16,8 @@ import HelpCenter from "@/pages/HelpCenter";
 import MechanicDashboard from "@/pages/MechanicDashboard";
 import ServiceDetails from "@/pages/ServiceDetails";
 import MechanicMatching from "@/pages/MechanicMatching";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth } from "@/context/AuthContext";
+import { AuthProvider } from "@/context/AuthContext";
 import { useEffect } from "react";
 import { useLocation } from "wouter";
 
@@ -85,8 +86,10 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <Toaster />
-        <Router />
+        <AuthProvider>
+          <Toaster />
+          <Router />
+        </AuthProvider>
       </TooltipProvider>
     </QueryClientProvider>
   );

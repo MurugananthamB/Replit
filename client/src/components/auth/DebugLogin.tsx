@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/hooks/useAuth";
-import { queryClient } from "@/lib/queryClient";
+import { useAuth } from "@/context/AuthContext";
 import { useLocation } from "wouter";
 
 export default function DebugLogin() {
@@ -9,22 +8,14 @@ export default function DebugLogin() {
   const [error, setError] = useState<string | null>(null);
   const [, setLocation] = useLocation();
 
+  const { loginWithDebug } = useAuth();
+  
   const handleDebugLogin = async () => {
     setIsLoading(true);
     setError(null);
     
     try {
-      const response = await fetch("/api/auth/login-debug");
-      
-      if (!response.ok) {
-        const errorData = await response.text();
-        throw new Error(errorData || "Failed to login with debug account");
-      }
-      
-      const data = await response.json();
-      
-      // Update auth state
-      queryClient.setQueryData(["/api/auth/user"], data);
+      await loginWithDebug();
       setLocation("/");
     } catch (err) {
       console.error("Debug login error:", err);
