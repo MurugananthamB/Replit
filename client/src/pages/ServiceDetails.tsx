@@ -86,25 +86,25 @@ export default function ServiceDetails({ id }: ServiceDetailsProps) {
   const [activeTab, setActiveTab] = useState("details");
 
   // Fetch service request details
-  const { data: serviceRequest = {}, isLoading } = useQuery({
+  const { data: serviceRequest = {} as ServiceRequest, isLoading } = useQuery<ServiceRequest>({
     queryKey: ['/api/service-requests', id],
     enabled: !!id
   });
 
   // Fetch service items
-  const { data: serviceItems = [], isLoading: loadingItems } = useQuery({
+  const { data: serviceItems = [] as ServiceItem[], isLoading: loadingItems } = useQuery<ServiceItem[]>({
     queryKey: ['/api/service-requests', id, 'items'],
     enabled: !!id
   });
 
   // Fetch chat messages
-  const { data: chatMessages = [], isLoading: loadingChat } = useQuery({
+  const { data: chatMessages = [] as ChatMessage[], isLoading: loadingChat } = useQuery<ChatMessage[]>({
     queryKey: ['/api/service-requests', id, 'chat'],
     enabled: !!id && activeTab === "chat"
   });
 
   // Fetch payment information
-  const { data: payment = {}, isLoading: loadingPayment } = useQuery({
+  const { data: payment = {} as Payment, isLoading: loadingPayment } = useQuery<Payment>({
     queryKey: ['/api/service-requests', id, 'payment'],
     enabled: !!id && activeTab === "payment"
   });
@@ -117,7 +117,7 @@ export default function ServiceDetails({ id }: ServiceDetailsProps) {
     );
   }
 
-  if (Object.keys(serviceRequest).length === 0) {
+  if (!serviceRequest.id) {
     return (
       <div className="container mx-auto p-6 text-center">
         <h1 className="text-2xl font-bold mb-4">Service Request Not Found</h1>
@@ -131,7 +131,7 @@ export default function ServiceDetails({ id }: ServiceDetailsProps) {
   const isCustomer = user?.role !== 'mechanic';
   const isMechanic = user?.role === 'mechanic';
 
-  const isActiveMechanic = isMechanic && serviceRequest.mechanicId === user.id;
+  const isActiveMechanic = isMechanic && serviceRequest.mechanicId === user?.id;
   const isPending = serviceRequest.status === 'pending';
   const isInProgress = serviceRequest.status === 'in_progress';
   const isCompleted = serviceRequest.status === 'completed';
