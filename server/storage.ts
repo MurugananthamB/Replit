@@ -49,9 +49,13 @@ export interface IStorage {
   createServiceItem(serviceItem: InsertServiceItem): Promise<ServiceItem>;
 
   // Reviews
+  getReview(id: number): Promise<Review | undefined>;
   getReviewsByMechanicId(mechanicId: number): Promise<Review[]>;
   getReviewsByUserId(userId: number): Promise<Review[]>;
+  getReviewByServiceRequest(serviceRequestId: number, userId: number): Promise<Review | undefined>;
   createReview(review: InsertReview): Promise<Review>;
+  updateReview(id: number, updates: Partial<Review>): Promise<Review | undefined>;
+  getAllReviews(): Promise<Review[]>;
 
   // Payments
   getPaymentsByUserId(userId: number): Promise<Payment[]>;
@@ -307,6 +311,10 @@ export class MemStorage implements IStorage {
   }
 
   // Reviews
+  async getReview(id: number): Promise<Review | undefined> {
+    return this.reviews.get(id);
+  }
+
   async getReviewsByMechanicId(mechanicId: number): Promise<Review[]> {
     return Array.from(this.reviews.values()).filter(
       (review) => review.mechanicId === mechanicId
@@ -319,11 +327,32 @@ export class MemStorage implements IStorage {
     );
   }
 
+  async getReviewByServiceRequest(serviceRequestId: number, userId: number): Promise<Review | undefined> {
+    return Array.from(this.reviews.values()).find(
+      (review) => review.serviceRequestId === serviceRequestId && review.userId === userId
+    );
+  }
+
+  async getAllReviews(): Promise<Review[]> {
+    return Array.from(this.reviews.values());
+  }
+
   async createReview(insertReview: InsertReview): Promise<Review> {
     const id = this.currentIds.reviews++;
     const createdAt = new Date();
     const review: Review = { ...insertReview, id, createdAt };
     this.reviews.set(id, review);
+  }
+  
+  async updateReview(id: number, updates: Partial<Review>): Promise<Review | undefined> {
+    const existingReview = this.reviews.get(id);
+    if (!existingReview) {
+      return undefined;
+    }
+    
+    const updatedReview = { ...existingReview, ...updates };
+    this.reviews.set(id, updatedReview);
+    return updatedReview;
     
     // Update mechanic average rating
     const mechanicReviews = await this.getReviewsByMechanicId(review.mechanicId);
@@ -673,4 +702,7 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+import { DatabaseStorage } from "./database-storage";
+
+// Use PostgreSQL database storage instead of in-memory storage
+export const storage = new DatabaseStorage();

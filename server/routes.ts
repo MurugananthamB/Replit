@@ -18,6 +18,7 @@ import session from "express-session";
 import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
 import MemoryStore from "memorystore";
+import mechanicMatchingRouter from "./mechanic-matching";
 
 // Types for review endpoints
 interface CreateReviewRequest {
@@ -971,6 +972,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Server error" });
     }
   });
+
+  // ====================
+  // Mechanic Matching Routes
+  // ====================
+  app.use("/api/mechanic-matching", isAuthenticated, mechanicMatchingRouter);
 
   return httpServer;
 }

@@ -15,6 +15,7 @@ import Profile from "@/pages/Profile";
 import HelpCenter from "@/pages/HelpCenter";
 import MechanicDashboard from "@/pages/MechanicDashboard";
 import ServiceDetails from "@/pages/ServiceDetails";
+import MechanicMatching from "@/pages/MechanicMatching";
 import { useAuth } from "@/hooks/useAuth";
 import { useEffect } from "react";
 import { useLocation } from "wouter";
@@ -54,6 +55,9 @@ function Router() {
       </Route>
       <Route path="/services/:id">
         {(params) => (isAuthenticated ? <ServiceDetails id={params.id} /> : <Login />)}
+      </Route>
+      <Route path="/mechanic-matching/:serviceRequestId">
+        {(params) => (isAuthenticated ? <MechanicMatching /> : <Login />)}
       </Route>
       <Route path="/vehicles">
         {isAuthenticated ? <Vehicles /> : <Login />}

@@ -203,6 +203,15 @@ export default function ServiceDetails({ id }: ServiceDetailsProps) {
               <CardTitle>Actions</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
+              {isCustomer && isPending && !serviceRequest.mechanicId && (
+                <Button 
+                  className="w-full" 
+                  onClick={() => setLocation(`/mechanic-matching/${serviceRequest.id}`)}
+                >
+                  Find a Mechanic
+                </Button>
+              )}
+            
               {isCustomer && isPending && (
                 <Button className="w-full" variant="destructive">Cancel Request</Button>
               )}
