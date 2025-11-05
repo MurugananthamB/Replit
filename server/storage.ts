@@ -702,7 +702,5 @@ export class MemStorage implements IStorage {
   }
 }
 
-import { DatabaseStorage } from "./database-storage";
-
-// Use PostgreSQL database storage instead of in-memory storage
-export const storage = new DatabaseStorage();
+// Use in-memory storage
+export const storage = new MemStorage();

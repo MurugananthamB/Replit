@@ -39,21 +39,8 @@ app.use((req, res, next) => {
 
 (async () => {
   try {
-    // Test database connection
-    const isConnected = await testConnection();
-    if (!isConnected) {
-      log("Failed to connect to the database. Please check your database configuration.", "error");
-      process.exit(1);
-    }
-    log("Successfully connected to PostgreSQL database", "info");
-
-    // Create schema in database
-    try {
-      const { db } = await import("./db");
-      log("Database schema ready", "info");
-    } catch (error) {
-      log(`Schema creation error: ${error}`, "error");
-    }
+    // Using in-memory storage, skipping database connection test
+    log("Using in-memory storage", "info");
 
     const server = await registerRoutes(app);
 
