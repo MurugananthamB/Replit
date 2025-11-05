@@ -44,12 +44,6 @@ export default function Sidebar() {
       href: "/vehicles",
       active: location === "/vehicles",
     },
-    {
-      title: "FASTag & Payments",
-      icon: <CreditCard className="h-5 w-5" />,
-      href: "/fastag-payments",
-      active: location === "/fastag-payments",
-    },
   ];
 
   const supportItems = [

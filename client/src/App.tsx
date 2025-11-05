@@ -10,7 +10,6 @@ import Register from "@/pages/Register";
 import Services from "@/pages/Services";
 import Vehicles from "@/pages/Vehicles";
 import ServiceHistory from "@/pages/ServiceHistory";
-import FastagPayments from "@/pages/FastagPayments";
 import Profile from "@/pages/Profile";
 import HelpCenter from "@/pages/HelpCenter";
 import MechanicDashboard from "@/pages/MechanicDashboard";
@@ -65,9 +64,6 @@ function Router() {
       </Route>
       <Route path="/service-history">
         {isAuthenticated ? <ServiceHistory /> : <Login />}
-      </Route>
-      <Route path="/fastag-payments">
-        {isAuthenticated ? <FastagPayments /> : <Login />}
       </Route>
       <Route path="/profile">
         {isAuthenticated ? <Profile /> : <Login />}

@@ -6,7 +6,6 @@ import {
   insertUserSchema, 
   insertVehicleSchema, 
   insertServiceRequestSchema,
-  insertPaymentSchema,
   insertReviewSchema,
   insertChatMessageSchema,
   insertAiChatSessionSchema,
@@ -376,130 +375,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // ====================
-  // Payment Routes
-  // ====================
-  
-  app.get("/api/payments", isAuthenticated, async (req, res) => {
-    try {
-      const user = req.user as any;
-      const payments = await storage.getPaymentsByUserId(user.id);
-      res.json(payments);
-    } catch (error) {
-      res.status(500).json({ message: "Server error" });
-    }
-  });
-  
-  app.get("/api/payments/service/:id", isAuthenticated, async (req, res) => {
-    try {
-      const serviceRequestId = parseInt(req.params.id);
-      const serviceRequest = await storage.getServiceRequest(serviceRequestId);
-      
-      if (!serviceRequest) {
-        return res.status(404).json({ message: "Service request not found" });
-      }
-      
-      const user = req.user as any;
-      if (serviceRequest.userId !== user.id) {
-        return res.status(403).json({ message: "Access denied" });
-      }
-      
-      const payments = await storage.getPaymentsByServiceRequestId(serviceRequestId);
-      res.json(payments);
-    } catch (error) {
-      res.status(500).json({ message: "Server error" });
-    }
-  });
-  
-  app.post("/api/payments", isAuthenticated, async (req, res) => {
-    try {
-      const user = req.user as any;
-      const paymentData = insertPaymentSchema.parse({
-        ...req.body,
-        userId: user.id
-      });
-      
-      // Verify the payment is valid
-      if (paymentData.serviceRequestId) {
-        const serviceRequest = await storage.getServiceRequest(paymentData.serviceRequestId);
-        if (!serviceRequest || serviceRequest.userId !== user.id) {
-          return res.status(400).json({ message: "Invalid service request" });
-        }
-      }
-      
-      if (paymentData.vehicleId) {
-        const vehicle = await storage.getVehicle(paymentData.vehicleId);
-        if (!vehicle || vehicle.userId !== user.id) {
-          return res.status(400).json({ message: "Invalid vehicle" });
-        }
-      }
-      
-      // Mock payment processing - in a real app, this would integrate with a payment gateway
-      const mockTransactionId = "TX" + Math.floor(Math.random() * 1000000000);
-      const payment = await storage.createPayment({
-        ...paymentData,
-        status: "completed", // Auto-complete for demo
-        transactionId: mockTransactionId
-      });
-      
-      // If it's a service payment, update the service request
-      if (payment.paymentType === "service_payment" && payment.serviceRequestId) {
-        await storage.updateServiceRequest(payment.serviceRequestId, {
-          paymentStatus: "completed"
-        });
-      }
-      
-      res.status(201).json(payment);
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: "Invalid input", errors: error.format() });
-      }
-      res.status(500).json({ message: "Server error" });
-    }
-  });
-
-  // ====================
-  // FASTag Routes
-  // ====================
-  
-  app.post("/api/fastag/recharge", isAuthenticated, async (req, res) => {
-    try {
-      const user = req.user as any;
-      const { vehicleId, amount } = req.body;
-      
-      if (!vehicleId || !amount || amount <= 0) {
-        return res.status(400).json({ message: "Invalid input" });
-      }
-      
-      // Verify vehicle belongs to user
-      const vehicle = await storage.getVehicle(vehicleId);
-      if (!vehicle || vehicle.userId !== user.id) {
-        return res.status(400).json({ message: "Invalid vehicle" });
-      }
-      
-      // Create payment
-      const mockTransactionId = "FT" + Math.floor(Math.random() * 1000000000);
-      const payment = await storage.createPayment({
-        userId: user.id,
-        vehicleId,
-        amount,
-        paymentType: "fastag_recharge",
-        status: "completed",
-        transactionId: mockTransactionId,
-        paymentMethod: req.body.paymentMethod || "credit_card"
-      });
-      
-      // Get updated vehicle
-      const updatedVehicle = await storage.getVehicle(vehicleId);
-      
-      res.status(201).json({
-        payment,
-        vehicle: updatedVehicle
-      });
-    } catch (error) {
-      res.status(500).json({ message: "Server error" });
-    }
-  });
 
   // ====================
   // Reviews Routes

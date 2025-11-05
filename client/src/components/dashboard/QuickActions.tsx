@@ -1,4 +1,4 @@
-import { PlusCircle, Info, CreditCard, Car } from "lucide-react";
+import { PlusCircle, Info, Car, History } from "lucide-react";
 import { useState } from "react";
 import RequestServiceModal from "@/components/service/RequestServiceModal";
 
@@ -14,6 +14,7 @@ export default function QuickActions() {
             type="button" 
             onClick={() => setIsRequestModalOpen(true)}
             className="flex flex-col items-center justify-center p-4 bg-primary-light/5 hover:bg-primary-light/10 rounded-lg transition-colors"
+            data-testid="button-new-request"
           >
             <div className="w-12 h-12 bg-primary rounded-full flex items-center justify-center mb-2">
               <PlusCircle className="h-6 w-6 text-white" />
@@ -25,6 +26,7 @@ export default function QuickActions() {
             type="button" 
             onClick={() => window.location.href = "/services?emergency=true"}
             className="flex flex-col items-center justify-center p-4 bg-neutral-50 hover:bg-neutral-100 rounded-lg transition-colors"
+            data-testid="button-emergency"
           >
             <div className="w-12 h-12 bg-secondary rounded-full flex items-center justify-center mb-2">
               <Info className="h-6 w-6 text-white" />
@@ -34,19 +36,21 @@ export default function QuickActions() {
           
           <button 
             type="button" 
-            onClick={() => window.location.href = "/fastag-payments"}
+            onClick={() => window.location.href = "/service-history"}
             className="flex flex-col items-center justify-center p-4 bg-neutral-50 hover:bg-neutral-100 rounded-lg transition-colors"
+            data-testid="button-history"
           >
             <div className="w-12 h-12 bg-neutral-300 rounded-full flex items-center justify-center mb-2">
-              <CreditCard className="h-6 w-6 text-white" />
+              <History className="h-6 w-6 text-white" />
             </div>
-            <span className="text-sm font-medium text-neutral-800">FASTag</span>
+            <span className="text-sm font-medium text-neutral-800">History</span>
           </button>
           
           <button 
             type="button" 
             onClick={() => window.location.href = "/vehicles"}
             className="flex flex-col items-center justify-center p-4 bg-neutral-50 hover:bg-neutral-100 rounded-lg transition-colors"
+            data-testid="button-vehicles"
           >
             <div className="w-12 h-12 bg-neutral-300 rounded-full flex items-center justify-center mb-2">
               <Car className="h-6 w-6 text-white" />

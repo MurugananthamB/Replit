@@ -62,7 +62,6 @@ export const vehicles = pgTable("vehicles", {
   color: text("color"),
   fuelType: text("fuel_type"),
   vehicleImage: text("vehicle_image"),
-  fastagBalance: doublePrecision("fastag_balance").default(0),
   lastServiceDate: timestamp("last_service_date"),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -76,7 +75,6 @@ export const insertVehicleSchema = createInsertSchema(vehicles).pick({
   color: true,
   fuelType: true,
   vehicleImage: true,
-  fastagBalance: true,
   lastServiceDate: true,
 });
 
@@ -94,8 +92,6 @@ export const serviceRequests = pgTable("service_requests", {
   status: text("status").notNull().default("pending"),
   isEmergency: boolean("is_emergency").notNull().default(false),
   totalAmount: doublePrecision("total_amount"),
-  escrowAmount: doublePrecision("escrow_amount"),
-  paymentStatus: text("payment_status").default("pending"),
   estimatedArrivalTime: timestamp("estimated_arrival_time"),
   requestedDateTime: timestamp("requested_date_time").notNull(),
   completedDateTime: timestamp("completed_date_time"),
@@ -112,8 +108,6 @@ export const insertServiceRequestSchema = createInsertSchema(serviceRequests).pi
   status: true,
   isEmergency: true,
   totalAmount: true,
-  escrowAmount: true,
-  paymentStatus: true,
   estimatedArrivalTime: true,
   requestedDateTime: true,
 });
@@ -147,11 +141,6 @@ export const reviews = pgTable("reviews", {
   mechanicId: integer("mechanic_id").notNull().references(() => mechanics.id),
   rating: integer("rating").notNull(),
   comment: text("comment"),
-  isRefundRequested: boolean("is_refund_requested").default(false),
-  refundReason: text("refund_reason"),
-  refundStatus: text("refund_status").default("none"), // none, requested, approved, rejected
-  refundAmount: doublePrecision("refund_amount"),
-  refundProcessedAt: timestamp("refund_processed_at"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -161,35 +150,6 @@ export const insertReviewSchema = createInsertSchema(reviews).pick({
   mechanicId: true,
   rating: true,
   comment: true,
-  isRefundRequested: true,
-  refundReason: true,
-  refundStatus: true,
-  refundAmount: true,
-});
-
-// Payments
-export const payments = pgTable("payments", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull().references(() => users.id),
-  serviceRequestId: integer("service_request_id").references(() => serviceRequests.id),
-  vehicleId: integer("vehicle_id").references(() => vehicles.id),
-  amount: doublePrecision("amount").notNull(),
-  paymentType: text("payment_type").notNull(), // service_payment, fastag_recharge
-  status: text("status").notNull().default("pending"),
-  transactionId: text("transaction_id"),
-  paymentMethod: text("payment_method"),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-export const insertPaymentSchema = createInsertSchema(payments).pick({
-  userId: true,
-  serviceRequestId: true,
-  vehicleId: true,
-  amount: true,
-  paymentType: true,
-  status: true,
-  transactionId: true,
-  paymentMethod: true,
 });
 
 // Chat Messages
@@ -257,9 +217,6 @@ export type InsertServiceItem = z.infer<typeof insertServiceItemSchema>;
 
 export type Review = typeof reviews.$inferSelect;
 export type InsertReview = z.infer<typeof insertReviewSchema>;
-
-export type Payment = typeof payments.$inferSelect;
-export type InsertPayment = z.infer<typeof insertPaymentSchema>;
 
 export type ChatMessage = typeof chatMessages.$inferSelect;
 export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;

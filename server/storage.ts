@@ -5,7 +5,6 @@ import {
   type ServiceRequest, type InsertServiceRequest, serviceRequests,
   type ServiceItem, type InsertServiceItem, serviceItems,
   type Review, type InsertReview, reviews,
-  type Payment, type InsertPayment, payments,
   type ChatMessage, type InsertChatMessage, chatMessages,
   type AiChatSession, type InsertAiChatSession, aiChatSessions,
   type AiChatMessage, type InsertAiChatMessage, aiChatMessages
@@ -57,12 +56,6 @@ export interface IStorage {
   updateReview(id: number, updates: Partial<Review>): Promise<Review | undefined>;
   getAllReviews(): Promise<Review[]>;
 
-  // Payments
-  getPaymentsByUserId(userId: number): Promise<Payment[]>;
-  getPaymentsByServiceRequestId(serviceRequestId: number): Promise<Payment[]>;
-  createPayment(payment: InsertPayment): Promise<Payment>;
-  updatePayment(id: number, updates: Partial<Payment>): Promise<Payment | undefined>;
-
   // Chat
   getChatMessagesByServiceRequestId(serviceRequestId: number): Promise<ChatMessage[]>;
   createChatMessage(message: InsertChatMessage): Promise<ChatMessage>;
@@ -82,7 +75,6 @@ export class MemStorage implements IStorage {
   private serviceRequests: Map<number, ServiceRequest>;
   private serviceItems: Map<number, ServiceItem>;
   private reviews: Map<number, Review>;
-  private payments: Map<number, Payment>;
   private chatMessages: Map<number, ChatMessage>;
   private aiChatSessions: Map<number, AiChatSession>;
   private aiChatMessages: Map<number, AiChatMessage>;
@@ -94,7 +86,6 @@ export class MemStorage implements IStorage {
     serviceRequests: number;
     serviceItems: number;
     reviews: number;
-    payments: number;
     chatMessages: number;
     aiChatSessions: number;
     aiChatMessages: number;
@@ -107,7 +98,6 @@ export class MemStorage implements IStorage {
     this.serviceRequests = new Map();
     this.serviceItems = new Map();
     this.reviews = new Map();
-    this.payments = new Map();
     this.chatMessages = new Map();
     this.aiChatSessions = new Map();
     this.aiChatMessages = new Map();
@@ -119,7 +109,6 @@ export class MemStorage implements IStorage {
       serviceRequests: 1,
       serviceItems: 1,
       reviews: 1,
-      payments: 1,
       chatMessages: 1,
       aiChatSessions: 1,
       aiChatMessages: 1
@@ -369,56 +358,6 @@ export class MemStorage implements IStorage {
     return review;
   }
 
-  // Payments
-  async getPaymentsByUserId(userId: number): Promise<Payment[]> {
-    return Array.from(this.payments.values()).filter(
-      (payment) => payment.userId === userId
-    );
-  }
-
-  async getPaymentsByServiceRequestId(serviceRequestId: number): Promise<Payment[]> {
-    return Array.from(this.payments.values()).filter(
-      (payment) => payment.serviceRequestId === serviceRequestId
-    );
-  }
-
-  async createPayment(insertPayment: InsertPayment): Promise<Payment> {
-    const id = this.currentIds.payments++;
-    const createdAt = new Date();
-    const payment: Payment = { ...insertPayment, id, createdAt };
-    this.payments.set(id, payment);
-    
-    // Handle FASTag recharge
-    if (payment.paymentType === "fastag_recharge" && payment.vehicleId && payment.status === "completed") {
-      const vehicle = await this.getVehicle(payment.vehicleId);
-      if (vehicle) {
-        const updatedBalance = (vehicle.fastagBalance || 0) + payment.amount;
-        await this.updateVehicle(vehicle.id, { fastagBalance: updatedBalance });
-      }
-    }
-    
-    return payment;
-  }
-
-  async updatePayment(id: number, updates: Partial<Payment>): Promise<Payment | undefined> {
-    const payment = this.payments.get(id);
-    if (!payment) return undefined;
-    
-    const updatedPayment = { ...payment, ...updates };
-    this.payments.set(id, updatedPayment);
-    
-    // If the payment status changed to completed and it's a FASTag recharge
-    if (updates.status === "completed" && payment.status !== "completed" && 
-        payment.paymentType === "fastag_recharge" && payment.vehicleId) {
-      const vehicle = await this.getVehicle(payment.vehicleId);
-      if (vehicle) {
-        const updatedBalance = (vehicle.fastagBalance || 0) + payment.amount;
-        await this.updateVehicle(vehicle.id, { fastagBalance: updatedBalance });
-      }
-    }
-    
-    return updatedPayment;
-  }
 
   // Chat
   async getChatMessagesByServiceRequestId(serviceRequestId: number): Promise<ChatMessage[]> {
@@ -523,7 +462,6 @@ export class MemStorage implements IStorage {
       color: "Silver",
       fuelType: "Petrol",
       vehicleImage: "https://images.unsplash.com/photo-1580273916550-e323be2ae537?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&h=200",
-      fastagBalance: 425,
       lastServiceDate: new Date("2023-06-21")
     });
 
@@ -536,7 +474,6 @@ export class MemStorage implements IStorage {
       color: "White",
       fuelType: "Diesel",
       vehicleImage: "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&h=200",
-      fastagBalance: 1250,
       lastServiceDate: new Date("2023-08-02")
     });
 
@@ -551,8 +488,6 @@ export class MemStorage implements IStorage {
       status: "in_progress",
       isEmergency: false,
       totalAmount: 2500,
-      escrowAmount: 2500,
-      paymentStatus: "escrow",
       estimatedArrivalTime: new Date(Date.now() + 12 * 60 * 1000), // 12 minutes from now
       requestedDateTime: new Date()
     });
@@ -568,8 +503,6 @@ export class MemStorage implements IStorage {
       status: "completed",
       isEmergency: false,
       totalAmount: 2350,
-      escrowAmount: 2350,
-      paymentStatus: "completed",
       requestedDateTime: new Date("2023-08-21"),
       completedDateTime: new Date("2023-08-21")
     });
@@ -584,8 +517,6 @@ export class MemStorage implements IStorage {
       status: "completed",
       isEmergency: false,
       totalAmount: 4800,
-      escrowAmount: 4800,
-      paymentStatus: "completed",
       requestedDateTime: new Date("2023-08-02"),
       completedDateTime: new Date("2023-08-02")
     });
@@ -600,8 +531,6 @@ export class MemStorage implements IStorage {
       status: "completed",
       isEmergency: false,
       totalAmount: 5200,
-      escrowAmount: 5200,
-      paymentStatus: "completed",
       requestedDateTime: new Date("2023-07-15"),
       completedDateTime: new Date("2023-07-15")
     });
